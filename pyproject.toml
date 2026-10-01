@@ -1,0 +1,20 @@
+[build-system]
+requires = ["uv_build>=0.12.10,<0.13.0"]
+build-backend = "uv_build"
+
+[project]
+name = "algebra"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "bleuboat", email = "3751541788@qq.com" }
+]
+requires-python = ">=3.14"
+dependencies = []
+
+[tool.pyright]
+typeCheckingMode = "strict"
+
+[tool.ruff]
+ignore = ["PYI041"]
