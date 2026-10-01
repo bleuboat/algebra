@@ -34,7 +34,7 @@ TEMPLATES = {
     Op.pow: "({0} ** {1})",
     Op.neg: "(-{0})",
     Op.pos: "(+{0})",
-    Op.abs: "{0}.abg()",
+    Op.abs: "{0}.abs()",
     Op.exp: "{0}.exp()",
     Op.log: "{0}.log()",
 }
