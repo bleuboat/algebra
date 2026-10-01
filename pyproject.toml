@@ -13,8 +13,17 @@ authors = [
 requires-python = ">=3.14"
 dependencies = []
 
+[tool]
+
 [tool.pyright]
 typeCheckingMode = "strict"
 
 [tool.ruff]
+
+[tool.ruff.lint]
 ignore = ["PYI041"]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.16.9",
+]
