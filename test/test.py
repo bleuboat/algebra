@@ -1,7 +1,6 @@
-from algebra import Variable
+from algebra import Symbol
 
-x = Variable("x")
-f = x ** 2 + 2 * x + 1
-y = f(x=2)
-print(y)
-print(y.calc())
+x = Symbol("x")
+f = abs(x)
+print(f)
+print(f(x=-10).calc())

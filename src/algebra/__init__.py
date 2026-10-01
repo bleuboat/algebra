@@ -1,9 +1,10 @@
 from enum import IntEnum, auto
 
+type Term = int | float | str
+
 
 class Operator(IntEnum):
-    number = auto()
-    variable = auto()
+    symbol = auto()
     add = auto()
     sub = auto()
     mul = auto()
@@ -13,6 +14,49 @@ class Operator(IntEnum):
     pow = auto()
     neg = auto()
     pos = auto()
+    abs = auto()
+
+
+TEMPLATES = {
+    Operator.add: "({0} + {1})",
+    Operator.sub: "({0} - {1})",
+    Operator.mul: "({0} * {1})",
+    Operator.floordiv: "({0} // {1})",
+    Operator.truediv: "({0} / {1})",
+    Operator.mod: "({0} % {1})",
+    Operator.pow: "({0} ** {1})",
+    Operator.neg: "(-{0})",
+    Operator.pos: "(+{0})",
+    Operator.abs: "abs({0})",
+}
+
+
+class Calc:
+    expression: Expression
+
+    def __init__(self, expression: Expression) -> None:
+        self.expression = expression
+
+    def __getitem__(self, index: int) -> int | float:
+        return self.expression.args[index].calc()
+
+    def __call__(self) -> int | float:
+        if isinstance(self.expression, Symbol):
+            if isinstance(self.expression.value, int | float):
+                return self.expression.value
+            raise RuntimeError
+        match self.expression.operator:
+            case Operator.symbol: raise RuntimeError
+            case Operator.add: return self[0] + self[1]
+            case Operator.sub: return self[0] - self[1]
+            case Operator.mul: return self[0] * self[1]
+            case Operator.floordiv: return self[0] // self[1]
+            case Operator.truediv: return self[0] / self[1]
+            case Operator.mod: return self[0] % self[1]
+            case Operator.pow: return self[0] ** self[1]
+            case Operator.neg: return -self[0]
+            case Operator.pos: return +self[0]
+            case Operator.abs: return abs(self[0])
 
 
 def op_one(operator: Operator):
@@ -22,13 +66,13 @@ def op_one(operator: Operator):
 
 
 def op_two(operator: Operator):
-    def _op(self: Expression, other: int | float | Expression):
+    def _op(self: Expression, other: Term | Expression):
         if not isinstance(other, Expression):
-            other = Number(other)
+            other = Symbol(other)
         return Expression(operator, self, other)
-    def _rop(self: Expression, other: int | float | Expression):
+    def _rop(self: Expression, other: Term | Expression):
         if not isinstance(other, Expression):
-            other = Number(other)
+            other = Symbol(other)
         return Expression(operator, other, self)
     return _op, _rop
 
@@ -36,16 +80,27 @@ def op_two(operator: Operator):
 class Expression:
     operator: Operator
     args: tuple[Expression, ...]
+    calc: Calc
 
-    def __new__(
-        cls,
-        operator: Operator,
-        *args: Expression,
-    ):
-        out = super().__new__(cls)
-        out.operator = operator
-        out.args = args
-        return out
+    def __init__(self, operator: Operator, *args: Expression) -> None:
+        self.operator = operator
+        self.args = args
+        self.calc = Calc(self)
+
+    def __call__(self, **kwargs: Term | Expression) -> Expression:
+        if isinstance(self, Symbol):
+            if isinstance(self.value, str):
+                value = kwargs.get(self.value, self)
+                if not isinstance(value, Expression):
+                    value = Symbol(value)
+                return value
+            return self
+        return Expression(self.operator, *(arg(**kwargs) for arg in self.args))
+
+    def __repr__(self) -> str:
+        if isinstance(self, Symbol):
+            return f"{self.value}"
+        return TEMPLATES[self.operator].format(*self.args)
 
     __add__, __radd__ = op_two(Operator.add)
     __sub__, __rsub__ = op_two(Operator.sub)
@@ -56,87 +111,12 @@ class Expression:
     __pow__, __rpow__ = op_two(Operator.pow)
     __neg__ = op_one(Operator.neg)
     __pos__ = op_one(Operator.pos)
-
-    def __call__(self, **kwargs: int | float | Expression):
-        if isinstance(self, Number | Variable):
-            return self
-        args: list[Expression] = []
-        for arg in self.args:
-            if isinstance(arg, Variable):
-                value = kwargs.get(arg.value, arg)
-                if not isinstance(value, Expression):
-                    value = Number(value)
-                args.append(value)
-            else:
-                args.append(arg(**kwargs))
-        return Expression(self.operator, *args)
-
-    def __repr__(self):
-        if isinstance(self, Number | Variable):
-            return f"{self.value}"
-        match self.operator:
-            case Operator.number | Operator.variable:
-                raise RuntimeError
-            case Operator.add:
-                return f"{self.args[0]} + {self.args[1]}"
-            case Operator.sub:
-                return f"{self.args[0]} - {self.args[1]}"
-            case Operator.mul:
-                return f"{self.args[0]} * {self.args[1]}"
-            case Operator.floordiv:
-                return f"{self.args[0]} // {self.args[1]}"
-            case Operator.truediv:
-                return f"{self.args[0]} / {self.args[1]}"
-            case Operator.mod:
-                return f"{self.args[0]} % {self.args[1]}"
-            case Operator.pow:
-                return f"{self.args[0]} ** {self.args[1]}"
-            case Operator.neg:
-                return f"-{self.args[0]}"
-            case Operator.pos:
-                return f"+{self.args[0]}"
-
-    def calc(self) -> int | float:
-        if isinstance(self, Number):
-            return self.value
-        if isinstance(self, Variable):
-            raise RuntimeError  # noqa: TRY004
-        match self.operator:
-            case Operator.number | Operator.variable:
-                raise RuntimeError
-            case Operator.add:
-                return self.args[0].calc() + self.args[1].calc()
-            case Operator.sub:
-                return self.args[0].calc() - self.args[1].calc()
-            case Operator.mul:
-                return self.args[0].calc() * self.args[1].calc()
-            case Operator.floordiv:
-                return self.args[0].calc() // self.args[1].calc()
-            case Operator.truediv:
-                return self.args[0].calc() / self.args[1].calc()
-            case Operator.mod:
-                return self.args[0].calc() % self.args[1].calc()
-            case Operator.pow:
-                return self.args[0].calc() ** self.args[1].calc()
-            case Operator.neg:
-                return -self.args[0].calc()
-            case Operator.pos:
-                return +self.args[0].calc()
+    __abs__ = op_one(Operator.abs)
 
 
-class Number(Expression):
-    value: int | float
+class Symbol(Expression):
+    value: Term
 
-    def __new__(cls, value: int | float):
-        out = super().__new__(cls, Operator.number)
-        out.value = value
-        return out
-
-
-class Variable(Expression):
-    value: str
-
-    def __new__(cls, value: str):
-        out = super().__new__(cls, Operator.variable)
-        out.value = value
-        return out
+    def __init__(self, value: Term) -> None:
+        super().__init__(Operator.symbol)
+        self.value = value
