@@ -1,6 +1,5 @@
 from algebra import Symbol
 
 x = Symbol("x")
-f = abs(x)
-print(f)
-print(f(-10).calc())
+f = x ** 2 + x * 2 + 1
+print(f.d("x"))
